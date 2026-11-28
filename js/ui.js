@@ -57,9 +57,10 @@
       const rep = R.reprocessRow(r, s);
       let raw = null, rawApprox = false, repVal = null, repApprox = false;
       if (r.type) {
-        const p = MSC.prices.price(r.type.id, side);
+        const p = MSC.prices.orePrice(r.type, side);
         raw = p.value == null ? null : p.value * r.units;
         rawApprox = p.approx;
+        r.rawCompressed = !!p.compressed;
         repVal = 0;
         let fee = 0;
         for (const o of rep.outputs) {
@@ -227,7 +228,7 @@
 
   function renderTable() {
     const sel = state.selected;
-    const thead = `<tr><th>#</th><th>Ore</th><th>Dist</th><th>Units</th><th>m³</th><th title="Sell the ore as-is">Raw</th><th title="Reprocess, then sell the output (after tax)">Reprocessed</th><th title="Best of raw / reprocessed per m³">ISK/m³</th>${sel
+    const thead = `<tr><th>#</th><th>Ore</th><th>Dist</th><th>Units</th><th>m³</th><th title="Sell the ore as-is (priced as compressed ore when it trades, 1:1 units)">Raw</th><th title="Reprocess, then sell the output (after tax)">Reprocessed</th><th title="Best of raw / reprocessed per m³">ISK/m³</th>${sel
       .map((id, i) => `<th class="p${i + 1}">${esc(matName(id))}</th>`)
       .join("")}${sel.length ? "<th>Score</th>" : ""}</tr>`;
     $("resultTable").tHead.innerHTML = thead;
@@ -339,6 +340,7 @@
     for (const u of view.unique) {
       if (!u.type) continue;
       ids.add(u.type.id);
+      if (u.type.compressed) ids.add(u.type.compressed);
       for (const [id] of u.type.mats) ids.add(id);
     }
     return [...ids].sort((a, b) => a - b);
