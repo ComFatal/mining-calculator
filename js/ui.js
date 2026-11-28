@@ -116,13 +116,35 @@
     renderGridOutput();
     if (state.settingsOpen) renderSettings();
     ensurePrices();
+    resolveUnknown();
+  }
+
+  let resolving = 0;
+  function resolveUnknown() {
+    const names = view.parsed.unknown;
+    if (!names.length || resolving) return;
+    resolving = names.length;
+    MSC.resolver.resolve(names).then(({ resolved }) => {
+      resolving = 0;
+      if (resolved.length) render();
+      else renderParseInfo();
+    });
+    renderParseInfo();
   }
 
   function renderParseInfo() {
     const { parsed } = view;
     const bits = [];
     if (parsed.rows.length) bits.push(`${parsed.rows.length} rocks`);
-    if (parsed.unknown.length) bits.push(`<span class="warn">${parsed.unknown.length} unknown type(s)</span>`);
+    if (parsed.unknown.length) {
+      bits.push(
+        resolving
+          ? `<span class="warn">looking up ${parsed.unknown.length} unknown type(s)…</span>`
+          : `<span class="warn" title="${esc(parsed.unknown.join("\n"))}">${parsed.unknown.length} unknown type(s)</span>`
+      );
+    }
+    const runtime = view.unique.filter((u) => u.type && u.type.runtime).length;
+    if (runtime) bits.push(`<span class="warn" title="Fetched live — re-run tools/build_data.py to bake them in">${runtime} type(s) fetched live</span>`);
     if (parsed.skipped.length) bits.push(`<span class="warn" title="${esc(parsed.skipped.join("\n"))}">${parsed.skipped.length} line(s) skipped</span>`);
     $("parseInfo").innerHTML = bits.join(" · ");
   }
