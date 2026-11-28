@@ -114,6 +114,7 @@ def main() -> None:
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "sdeBuild": sde_info.get("buildNumber"),
         "kindRules": {"rules": cfg["rules"], "default": cfg["default"]},
+        "attrReprocessingSkill": attr_id,
         "types": out_types,
         "materials": {str(k): v for k, v in sorted(out_mats.items())},
         "skills": {str(k): v for k, v in sorted(out_skills.items())},
