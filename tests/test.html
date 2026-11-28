@@ -12,6 +12,7 @@
 <script src="../js/parser.js"></script>
 <script src="../js/reprocess.js"></script>
 <script src="../js/picker.js"></script>
+<script src="../js/update.js"></script>
 <script>
 (function () {
   const out = [];
@@ -102,6 +103,15 @@
     eq("2 picks: Cobaltite and Sylvite tie best", two.ranking.filter((e) => e.tier === "best").map((e) => e.name).sort(), ["Cobaltite", "Sylvite"]);
     eq("max 3 selection", MSC.picker.toggle([34, 35, 36], 37), [34, 35, 36]);
     eq("toggle off", MSC.picker.toggle([34, 35], 34), [35]);
+  }));
+
+  section("update", window.MSC.update && (() => {
+    const c = MSC.update.compareVersions;
+    eq("newer patch", c("v1.0.1", "1.0.0"), 1);
+    eq("same with v prefix", c("v1.0.0", "1.0.0"), 0);
+    eq("short tag equals x.0.0", c("v1", "1.0.0"), 0);
+    eq("older", c("v0.9.9", "1.0.0"), -1);
+    eq("numeric not lexical", c("1.10.0", "1.9.0"), 1);
   }));
 
   out.push(`\n${pass} passed, ${fail} failed`);

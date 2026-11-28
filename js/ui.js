@@ -476,5 +476,27 @@
   $("sdeInfo").textContent = `(SDE build ${D.sdeBuild}, generated ${D.generated})`;
   render();
 
+  // Update check: non-blocking, silent on failure.
+  $("appVersion").textContent = `v${MSC.update.VERSION}`;
+  MSC.update.check().then((u) => {
+    if (!u || !u.newer) return;
+    const banner = $("updateBanner");
+    banner.innerHTML = "";
+    const text = document.createElement("span");
+    text.textContent = `A new version is available: ${u.latest} (you have v${u.current}).`;
+    const link = document.createElement("a");
+    link.href = u.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Download";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "link";
+    close.textContent = "Dismiss";
+    close.addEventListener("click", () => { banner.hidden = true; });
+    banner.append(text, link, close);
+    banner.hidden = false;
+  });
+
   MSC.ui = { state, render }; // for debugging in the console
 })((window.MSC = window.MSC || {}));

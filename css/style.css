@@ -225,6 +225,15 @@ th.p1 { color: var(--p1); } th.p2 { color: var(--p2); } th.p3 { color: var(--p3)
 .go-item span { color: var(--muted); margin-left: 4px; }
 
 .foot { padding: 6px 14px 10px; font-size: 11px; color: var(--muted); }
+.update-banner {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 14px; padding: 8px 12px;
+  background: var(--card-2); border: 1px solid var(--accent); border-radius: var(--radius);
+  font-size: 13px;
+}
+.update-banner[hidden] { display: none; }
+.update-banner a { color: var(--accent); font-weight: 600; }
+.update-banner .link { margin-left: auto; }
 
 @media (max-width: 980px) {
   .app { grid-template-columns: 1fr; }

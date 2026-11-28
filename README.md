@@ -23,6 +23,14 @@ CCP's Static Data Export (SDE) and public ESI market endpoints.
 
 A `~` in front of a price means Jita had no usable order, so the ESI average price was used instead.
 
+## Updates
+
+When the page opens, it asks GitHub for the latest release of this repo
+(one public request, cached for 6 hours). If that release is newer than your copy, a banner shows with a download link.
+If you're offline or the request fails, nothing shows.
+
+To publish a new version: change `VERSION` in `js/update.js`, commit, then create a GitHub release tagged `vX.Y.Z`.
+
 ## When CCP adds new ores
 
 Normally nothing needs doing. When the page sees an ore name it doesn't know, it looks it up live
@@ -48,6 +56,7 @@ The ore / moon / ice kind comes from group-name rules in `tools/kinds.json`.
 | `js/prices.js` | Jita 4-4 best buy/sell via ESI, with a cache |
 | `js/picker.js` | 1–3 mineral priority scoring |
 | `js/resolver.js` | Live lookup for unknown ore names |
+| `js/update.js` | App version and the check for a newer GitHub release |
 | `js/ui.js` | Rendering and events |
 | `tools/build_data.py` | SDE → `data/eve-data.js` |
 | `tests/test.html`, `tests/run.sh` | Unit tests (open the HTML, or run `bash tests/run.sh` for headless Edge/Chrome) |
