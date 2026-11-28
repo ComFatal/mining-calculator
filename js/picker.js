@@ -25,7 +25,7 @@
   function score(rows, selected, settings) {
     const byName = new Map();
     const best = {};
-    if (!selected.length) return { ranking: [], byName, best };
+    if (!selected.length) return { ranking: [], byName, best, absent: [] };
 
     for (const r of rows) {
       if (!r.type || byName.has(r.name)) continue;
@@ -39,10 +39,13 @@
       byName.set(r.name, { name: r.name, density, score: 0, tier: "none" });
     }
 
+    // Minerals nobody on grid yields are ignored so they don't drag scores down.
+    const present = selected.filter((id) => best[id] > 0);
+    const absent = selected.filter((id) => !(best[id] > 0));
     for (const e of byName.values()) {
       let sum = 0;
-      for (const id of selected) sum += best[id] ? e.density[id] / best[id] : 0;
-      e.score = sum / selected.length;
+      for (const id of present) sum += e.density[id] / best[id];
+      e.score = present.length ? sum / present.length : 0;
     }
     const ranking = [...byName.values()].sort((a, b) => b.score - a.score);
     const top = ranking.length ? ranking[0].score : 0;
@@ -52,7 +55,7 @@
       else if (e.score >= top * 0.6) e.tier = "good";
       else e.tier = "low";
     }
-    return { ranking, byName, best };
+    return { ranking, byName, best, absent };
   }
 
   MSC.picker = { MAX, toggle, score };

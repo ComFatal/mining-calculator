@@ -94,6 +94,12 @@
     const settings = { facility: "npc", reprocessing: 5, efficiency: 5, implant: 0, oreSkills: {}, oreSkillDefault: 5, tax: 0 };
     const res = MSC.picker.score(p.rows, [36], settings);
     eq("best type for Mexallon is II-Grade", res.ranking[0].name, "Kylixium II-Grade");
+    const withAbsent = MSC.picker.score(p.rows, [36, 16640], settings);
+    eq("absent mineral flagged", withAbsent.absent, [16640]);
+    eq("absent mineral ignored in score", withAbsent.ranking[0].score, 1);
+    const moon = MSC.parser.parseScan("Cobaltite\t1.000\t10.000 m3\t1 ISK\t5 km\nSylvite\t1.000\t10.000 m3\t1 ISK\t6 km\nCarnotite\t1.000\t10.000 m3\t1 ISK\t7 km", D);
+    const two = MSC.picker.score(moon.rows, [16640, 16635], settings);
+    eq("2 picks: Cobaltite and Sylvite tie best", two.ranking.filter((e) => e.tier === "best").map((e) => e.name).sort(), ["Cobaltite", "Sylvite"]);
     eq("max 3 selection", MSC.picker.toggle([34, 35, 36], 37), [34, 35, 36]);
     eq("toggle off", MSC.picker.toggle([34, 35], 34), [35]);
   }));

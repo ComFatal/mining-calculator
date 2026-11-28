@@ -206,10 +206,12 @@
       html += `<div class="pk-group">${esc(g)}</div>`;
       for (const id of ids) {
         const slot = state.selected.indexOf(id) + 1;
-        const cls = slot ? "sel-" + slot : full ? "disabled" : "";
+        const absent = view.pick.absent.includes(id);
+        const cls = (slot ? "sel-" + slot : full ? "disabled" : "") + (absent ? " absent" : "");
         const pr = MSC.prices.price(id, state.settings.priceSide);
-        html += `<button type="button" class="pk ${cls}" data-mat="${id}" title="${full && !slot ? "Max 3 — unselect one first" : "Prioritise " + esc(matName(id))}">
-          <span class="slot">${slot || ""}</span><span>${esc(matName(id))}</span><span class="pk-price">${pr.value != null ? formatIsk(pr.value) : ""}</span></button>`;
+        const title = absent ? "Not on this grid — ignored in the score" : full && !slot ? "Max 3 — unselect one first" : "Prioritise " + matName(id);
+        html += `<button type="button" class="pk ${cls}" data-mat="${id}" title="${esc(title)}">
+          <span class="slot">${slot || ""}</span><span>${esc(matName(id))}${absent ? '<small class="pk-note">not on grid</small>' : ""}</span><span class="pk-price">${pr.value != null ? formatIsk(pr.value) : ""}</span></button>`;
       }
     }
     $("pickerList").innerHTML = html;
