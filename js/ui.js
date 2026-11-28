@@ -261,7 +261,12 @@
         const score = sel.length
           ? `<td class="num">${r.score != null ? Math.round(r.score * 100) + "%" : "–"}<span class="scorebar"><i style="width:${Math.round((r.score || 0) * 100)}%"></i></span></td>`
           : "";
-        const tag = r.type ? ` <span class="kind-tag k-${r.type.kind}">${r.type.kind}</span>` : ' <span class="kind-tag k-mixed">unknown</span>';
+        // Kind tag per row only matters when the grid mixes ore/moon/ice.
+        const tag = !r.type
+          ? ' <span class="kind-tag k-mixed">unknown</span>'
+          : view.kind.primary === "mixed"
+            ? ` <span class="kind-tag k-${r.type.kind}">${r.type.kind}</span>`
+            : "";
         const leftover = r.rep.leftover ? ` title="${formatInt(r.rep.leftover)} units below a full reprocess batch"` : "";
         return `<tr class="${cls}">
           <td class="num">${i + 1}</td>
