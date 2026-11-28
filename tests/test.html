@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MSC tests</title>
+<style>body{font:13px monospace;background:#111;color:#ddd}.ok{color:#6c6}.ko{color:#f66}</style>
+</head>
+<body>
+<pre id="out"></pre>
+<script src="../data/eve-data.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/parser.js"></script>
+<script src="../js/reprocess.js"></script>
+<script src="../js/picker.js"></script>
+<script>
+(function () {
+  const out = [];
+  let pass = 0, fail = 0;
+  function eq(label, got, want) {
+    const ok = typeof want === "number" ? Math.abs(got - want) < 1e-6 : JSON.stringify(got) === JSON.stringify(want);
+    ok ? pass++ : fail++;
+    out.push((ok ? "PASS " : "FAIL ") + label + (ok ? "" : "  got=" + JSON.stringify(got) + " want=" + JSON.stringify(want)));
+  }
+  function section(name, fn) {
+    if (!fn) return;
+    try { fn(); } catch (e) { fail++; out.push("FAIL " + name + " threw " + e); }
+  }
+  const D = window.EVE_DATA;
+  const U = MSC.util;
+
+  section("util", () => {
+    eq("parseNumber EU thousands", U.parseNumber("325.660"), 325660);
+    eq("parseNumber EU isk", U.parseNumber("4.850.000,00 ISK"), 4850000);
+    eq("parseNumber US isk", U.parseNumber("4,850,000.00 ISK"), 4850000);
+    eq("parseNumber decimal comma", U.parseNumber("1,5"), 1.5);
+    eq("parseNumber nbsp", U.parseNumber("12 345"), 12345);
+    eq("parseInteger", U.parseInteger("212.656 m3"), 212656);
+    eq("distance km", U.parseDistanceKm("17 km"), 17);
+    eq("distance m", U.parseDistanceKm("8.500 m"), 8.5);
+  });
+
+  const SAMPLE = [
+    "Kylixium\t177.214\t212.656 m3\t4.850.000,00 ISK\t17 km",
+    "Kylixium\t254.372\t305.246 m3\t6.950.000,00 ISK\t12 km",
+    "Kylixium\t264.310\t317.172 m3\t7.230.000,00 ISK\t50 km",
+    "Kylixium\t275.870\t331.044 m3\t7.540.000,00 ISK\t22 km",
+    "Kylixium\t317.401\t380.881 m3\t8.680.000,00 ISK\t29 km",
+    "Kylixium\t436.482\t523.778 m3\t11.900.000,00 ISK\t19 km",
+    "Kylixium\t476.600\t571.920 m3\t13.000.000,00 ISK\t23 km",
+    "Kylixium\t568.208\t681.849 m3\t15.500.000,00 ISK\t12 km",
+    "Kylixium II-Grade\t325.660\t390.792 m3\t65.200.000,00 ISK\t29 km",
+    "Kylixium II-Grade\t487.286\t584.743 m3\t97.500.000,00 ISK\t36 km",
+    "Kylixium II-Grade\t487.500\t585.000 m3\t97.600.000,00 ISK\t27 km",
+    "Kylixium II-Grade\t560.910\t673.092 m3\t112.000.000,00 ISK\t18 km",
+    "Kylixium II-Grade\t71.988\t86.385 m3\t14.400.000,00 ISK\t12 km",
+  ].join("\n");
+
+  section("parser", () => {
+    const p = MSC.parser.parseScan(SAMPLE, D);
+    eq("13 rows", p.rows.length, 13);
+    eq("no unknown", p.unknown, []);
+    eq("first units", p.rows[0].units, 177214);
+    eq("first volume", p.rows[0].volume, 212656);
+    eq("first distance", p.rows[0].distanceKm, 17);
+    eq("kind ore", MSC.parser.detectKind(p.rows).primary, "ore");
+    const u = MSC.parser.uniqueTypes(p.rows);
+    eq("2 unique", u.map((x) => x.name), ["Kylixium", "Kylixium II-Grade"]);
+    eq("unique count", u[1].count, 5);
+
+    const grouped = "Kylixium\t500\t600 m3\t1,00 ISK\t\n" + "Kylixium\t500\t600 m3\t1,00 ISK\t10 km";
+    eq("group summary dropped", MSC.parser.parseScan(grouped, D).rows.length, 1);
+
+    const mixed = MSC.parser.parseScan("Blue Ice\t10\t10.000 m3\t1 ISK\t5 km\nZeolites\t1.000\t10.000 m3\t1 ISK\t5 km\nFoo Rock\t5\t5 m3\t1 ISK\t1 km", D);
+    eq("unknown detected", mixed.unknown, ["Foo Rock"]);
+    eq("kind mixed", MSC.parser.detectKind(mixed.rows).primary, "mixed");
+    eq("kind ice alone", MSC.parser.detectKind(MSC.parser.parseScan("Blue Ice\t10\t10.000 m3\t1 ISK\t5 km", D).rows).primary, "ice");
+    eq("kind moon alone", MSC.parser.detectKind(MSC.parser.parseScan("Zeolites\t10\t100 m3\t1 ISK\t5 km", D).rows).primary, "moon");
+  });
+
+  section("reprocess", window.MSC.reprocess && (() => {
+    const R = MSC.reprocess;
+    const max = { facility: "tatara", rig: "t2", security: "null", reprocessing: 5, efficiency: 5, implant: 0.04, oreSkills: {}, oreSkillDefault: 5, tax: 0 };
+    eq("max yield 90.6%", Math.round(R.yieldFor(D.types["Kylixium"], max) * 1000) / 10, 90.6);
+    const npc = { facility: "npc", reprocessing: 0, efficiency: 0, implant: 0, oreSkills: {}, oreSkillDefault: 0, tax: 0 };
+    eq("npc no skills 50%", R.yieldFor(D.types["Kylixium"], npc), 0.5);
+    const out = R.reprocessRow({ units: 250, type: D.types["Kylixium"] }, npc);
+    eq("2 portions, 50 leftover", [out.portions, out.leftover], [2, 50]);
+    eq("tritanium 300*2*0.5", out.outputs.find((o) => o.id === 34).qty, 300);
+    eq("manual override", R.yieldFor(D.types["Kylixium"], { facility: "manual", manualYield: 0.8 }), 0.8);
+  }));
+
+  section("picker", window.MSC.picker && (() => {
+    const p = MSC.parser.parseScan(SAMPLE, D);
+    const settings = { facility: "npc", reprocessing: 5, efficiency: 5, implant: 0, oreSkills: {}, oreSkillDefault: 5, tax: 0 };
+    const res = MSC.picker.score(p.rows, [36], settings);
+    eq("best type for Mexallon is II-Grade", res.ranking[0].name, "Kylixium II-Grade");
+    eq("max 3 selection", MSC.picker.toggle([34, 35, 36], 37), [34, 35, 36]);
+    eq("toggle off", MSC.picker.toggle([34, 35], 34), [35]);
+  }));
+
+  out.push(`\n${pass} passed, ${fail} failed`);
+  const el = document.getElementById("out");
+  el.textContent = out.join("\n");
+  el.className = fail ? "ko" : "ok";
+  document.title = fail ? "FAIL" : "PASS";
+})();
+</script>
+</body>
+</html>
