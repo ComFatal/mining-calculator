@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mining Scan Calculator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="left">
+    <section class="card paste">
+      <header class="card-head">
+        <h2>Mining scan</h2>
+        <button type="button" class="link" id="clearBtn">Clear</button>
+      </header>
+      <textarea id="scanInput" spellcheck="false" placeholder="Paste your in-game mining scanner results here (Ctrl+A, Ctrl+C in the scanner window, then Ctrl+V)"></textarea>
+      <p class="hint" id="parseInfo"></p>
+    </section>
+
+    <section class="card unique">
+      <header class="card-head">
+        <h2>Unique detected</h2>
+        <span class="kind-badge" id="kindBadge" hidden></span>
+      </header>
+      <div id="uniqueList" class="unique-list"><p class="empty">Nothing scanned yet.</p></div>
+    </section>
+  </aside>
+
+  <main class="panel">
+    <header class="filter-bar">
+      <div class="seg" role="group" aria-label="Price side">
+        <button type="button" data-side="sell">Jita sell</button>
+        <button type="button" data-side="buy">Jita buy</button>
+      </div>
+      <button type="button" class="chip-btn" id="yieldBtn" aria-expanded="false">Yield <strong id="yieldValue">–</strong></button>
+      <label class="sort">Sort
+        <select id="sortSelect">
+          <option value="auto">Auto</option>
+          <option value="iskm3">ISK / m³</option>
+          <option value="value">Total value</option>
+          <option value="distance">Distance</option>
+          <option value="size">Size (m³)</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <span class="price-status" id="priceStatus"></span>
+      <button type="button" class="link" id="refreshBtn" title="Reload Jita prices">Refresh prices</button>
+    </header>
+
+    <div class="settings" id="settings" hidden></div>
+
+    <div class="panel-body">
+      <nav class="picker" aria-label="Mineral priority">
+        <header>
+          <h2>Priority</h2>
+          <span class="muted" id="pickCount">0 / 3</span>
+        </header>
+        <div id="pickerList"><p class="empty">Paste a scan to see what it reprocesses into.</p></div>
+        <button type="button" class="link" id="pickClear" hidden>Clear selection</button>
+      </nav>
+
+      <section class="results">
+        <div class="table-wrap">
+          <table id="resultTable">
+            <thead></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        <div class="grid-output" id="gridOutput"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<footer class="foot">
+  Data: CCP static data <span id="sdeInfo"></span> · Prices: public ESI, Jita 4-4 · No login required.
+  EVE Online and related marks are property of CCP hf.
+</footer>
+
+<script src="data/eve-data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/reprocess.js"></script>
+<script src="js/prices.js"></script>
+<script src="js/picker.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

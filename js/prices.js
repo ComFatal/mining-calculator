@@ -98,18 +98,36 @@
     return { global, errors };
   }
 
+  // A Jita sell order this far above the ESI average is treated as a troll
+  // listing on a thin market (common for uncompressed ore) and ignored.
+  const OUTLIER_FACTOR = 3;
+
   /**
    * Price for one unit. side = "sell" | "buy".
-   * Returns { value, approx } — approx=true when Jita had no order and the
-   * global ESI average was used instead.
+   * Returns { value, approx } — approx=true when Jita had no usable order and
+   * the global ESI average was used instead.
    */
   function price(typeId, side) {
     const j = cache.types[typeId];
-    const v = j ? j[side] : null;
-    if (v != null) return { value: v, approx: false };
     const g = cache.global && cache.global.data[typeId];
-    if (g && g[0] != null) return { value: g[0], approx: true };
+    const avg = g ? g[0] : null;
+    let v = j ? j[side] : null;
+    if (v != null && side === "sell" && avg && v > avg * OUTLIER_FACTOR) v = null;
+    if (v != null) return { value: v, approx: false };
+    if (avg != null) return { value: avg, approx: true };
     return { value: null, approx: true };
+  }
+
+  /**
+   * Raw value of one unit of ore: compressed ore is 1:1 in units and is what
+   * actually trades in Jita, so prefer its price when it has real orders.
+   */
+  function orePrice(type, side) {
+    const own = price(type.id, side);
+    if (!type.compressed) return own;
+    const comp = price(type.compressed, side);
+    if (comp.value != null && (!comp.approx || own.value == null)) return { ...comp, compressed: true };
+    return own;
   }
 
   function adjusted(typeId) {
@@ -127,5 +145,5 @@
     save();
   }
 
-  MSC.prices = { load: load_, price, adjusted, lastUpdate, clear };
+  MSC.prices = { load: load_, price, orePrice, adjusted, lastUpdate, clear };
 })((window.MSC = window.MSC || {}));
