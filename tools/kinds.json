@@ -1,0 +1,9 @@
+{
+  "_comment": "Kind detection rules, checked in order against the SDE group name (case-insensitive substring). First match wins. Edit here, then re-run build_data.py — no code change needed.",
+  "rules": [
+    { "match": "ice", "kind": "ice" },
+    { "match": "moon", "kind": "moon" }
+  ],
+  "default": "ore",
+  "categories": ["Asteroid"]
+}
